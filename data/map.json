@@ -1,5 +1,10 @@
 {
   "version": 1,
-  "categories": [],
+  "categories": [
+    {
+      "id": "prezenty-2026",
+      "name": "Prezenty 2026"
+    }
+  ],
   "points": []
 }
