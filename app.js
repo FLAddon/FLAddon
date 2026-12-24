@@ -133,6 +133,15 @@ function refreshStatus() {
   const seconds=Math.ceil((successUntil-performance.now())/1000);
   status([failure, seconds>0?`Zapisano na GitHubie · ${seconds} s`:'', tileFailed?'Niektóre kafelki mapy są niedostępne.':'', publishing?'Publikowanie…':dirty?'Zmiany nieopublikowane.':''].filter(Boolean).join(' ') || (data?'':'Wczytywanie danych…'));
 }
+// Radius in source-map pixels (the same coordinate system as point.x/y).
+const giftRadius=16;
+function giftZone(point){
+  const ring=Array.from({length:48},(_,i)=>{
+    const a=i*2*Math.PI/48;
+    return map.unproject([point.x+giftRadius*Math.cos(a),point.y+giftRadius*Math.sin(a)],5);
+  });
+  return L.polygon(ring,{className:'gift-zone',stroke:false,fillColor:'#2584dc',fillOpacity:.32,interactive:false,smoothFactor:0});
+}
 function render() {
   const buttons=$('categories'); buttons.replaceChildren();
   const published=data.categories.length;
@@ -146,8 +155,9 @@ function render() {
   pins.clearLayers();
   const giftCategories=new Set(data.categories.filter(c=>c.id==='prezenty-2026'||c.name.trim().toLowerCase()==='prezenty 2026').map(c=>c.id));
   for (const point of visible) {
-    const label=`Znajdźka #${point.id}`,position=map.unproject([point.x,point.y],5),isGift=giftCategories.has(point.categoryId);
-    if(isGift)L.circleMarker(position,{radius:22,stroke:false,fillColor:'#2584dc',fillOpacity:.32,interactive:false}).addTo(pins);
+    const isGift=giftCategories.has(point.categoryId),position=map.unproject([point.x,point.y],5);
+    const label=`${isGift?'Prezent':'Znajdźka'} #${point.id}`;
+    if(isGift)giftZone(point).addTo(pins);
     const marker=L.marker(position,{icon:isGift?giftIcon:icon,title:label,alt:label}).addTo(pins);
     marker.on('click',()=>{
       if (editing) {
