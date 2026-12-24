@@ -10,7 +10,7 @@
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="github-publish.js?v=1"></script>
 <script defer src="gta-overlay.js?v=2"></script>
-<script defer src="app.js?v=13"></script>
+<script defer src="app.js?v=14"></script>
 </head>
 <body>
 <main id="map" aria-label="Mapa GTA V"></main>
@@ -30,6 +30,7 @@
   <input id="gta-file" type="file" accept="image/png,image/jpeg,image/webp">
   <p id="gta-align-status" role="status">Wybierz pełny zrzut mapy z GTA, z celownikiem na środku.</p>
   <div id="gta-align-options" hidden>
+    <p><small>Strzałki ← ↑ ↓ → przesuwają mapę o 2 px. Po użyciu suwaka kliknij mapę, żeby wrócić do sterowania strzałkami.</small></p>
     <label for="gta-opacity">Widoczność <input id="gta-opacity" type="range" min="10" max="100" value="50"></label>
     <label for="gta-image-zoom">Powiększenie zrzutu <input id="gta-image-zoom" type="range" min="75" max="220" value="115"></label>
     <button id="gta-toggle" type="button" aria-pressed="true">Ukryj zrzut</button>

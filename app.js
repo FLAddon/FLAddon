@@ -320,14 +320,23 @@ $('aim-zoom-out').onclick=()=>trimAimZoom(-1);
 $('aim-zoom-in').onclick=()=>trimAimZoom(1);
 $('aim-confirm').onclick=confirmAim;
 $('aim-cancel').onclick=()=>{setAiming(false);$('aim').focus();};
+const aimArrowOffsets=new Map([['ArrowLeft',[-2,0]],['ArrowRight',[2,0]],['ArrowUp',[0,-2]],['ArrowDown',[0,2]]]);
 document.addEventListener('keydown',event=>{
-  if(!aiming||event.repeat||event.isComposing||document.querySelector('dialog[open]'))return;
+  if(!aiming||event.isComposing||document.querySelector('dialog[open]'))return;
+  const offset=aimArrowOffsets.get(event.key);
+  if(offset&&!$('gta-align').hidden&&!$('gta-align-options').hidden&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.target.closest?.('input, textarea, select, [contenteditable]')){
+    // Do not let Leaflet also apply its regular, much larger keyboard pan.
+    event.preventDefault();event.stopPropagation();
+    map.panBy(offset,{animate:false});return;
+  }
+  if(event.repeat)return;
   if(event.key==='Escape'){event.preventDefault();$('aim-cancel').click();return;}
   if(event.key!=='Enter'||event.target.closest?.('input:not([type="range"]), textarea, select, [contenteditable], a, button'))return;
   event.preventDefault();confirmAim();
 },true);
 map.on('click',event=>{
-  if (!editing || aiming || !bounds.contains(event.latlng)) return;
+  if(aiming){map.getContainer().focus({preventScroll:true});return;}
+  if (!editing || !bounds.contains(event.latlng)) return;
   openPoint(pointAt(event.latlng));
 });
 $('collapse').onclick=()=>{const closed=$('body').hidden=!$('body').hidden;$('collapse').textContent=closed?'+':'−';$('collapse').setAttribute('aria-expanded',String(!closed));$('collapse').setAttribute('aria-label',closed?'Rozwiń panel':'Zwiń panel');};
