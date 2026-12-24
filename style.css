@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-#map { position: fixed; inset: 0; background: #0c2836; }
+#map { position: fixed; inset: 0; background: #143c6a; }
 #panel, dialog {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -81,4 +81,10 @@ dialog h2 { font-size: 17px; color: var(--text); text-transform: none; letter-sp
 .leaflet-container .leaflet-control-attribution { background: #141518ed; color: var(--text); }
 .leaflet-control-attribution a { color: #9ac8ff; }
 body.editing .leaflet-container { cursor: crosshair; }
+.token-link { padding: 4px 6px; color: #9ac8ff; border-color: transparent; background: transparent; font-size: 12px; }
+#publish { width: 100%; margin-top: 4px; }
+#point-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
+#photo-preview, .point-image { display: block; width: 100%; max-height: 240px; object-fit: contain; margin-top: 7px; border-radius: 6px; }
+.point-image { width: min(265px, 60vw); }
+.warning { color: #ffd581; }
 [hidden] { display: none !important; }
