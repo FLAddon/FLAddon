@@ -75,8 +75,29 @@ viewControl.onAdd=()=>{
 viewControl.addTo(map);
 const pins=L.layerGroup().addTo(map);
 const icon=L.divIcon({className:'pin',iconSize:[29,37],iconAnchor:[14,36],popupAnchor:[0,-30],html:'<svg viewBox="0 0 30 38" width="29" height="37" aria-hidden="true"><path d="M15 37C11 31 1 20 1 15a14 14 0 1 1 28 0c0 5-10 16-14 22z" fill="#00b894" stroke="#fff" stroke-width="1.5"/><circle cx="15" cy="14" r="5" fill="#11383a" stroke="#fff"/></svg>'});
+const giftIcon=L.divIcon({className:'pin gift-pin',iconSize:[31,31],iconAnchor:[15.5,15.5],popupAnchor:[0,-16],html:'<svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="M16 10C3 10 8 0 13 4c2 1 3 5 3 6Zm0 0c13 0 8-10 3-6-2 1-3 5-3 6Z" fill="none" stroke="#ffdc78" stroke-width="2.3" stroke-linejoin="round"/><rect x="6" y="13" width="20" height="15" rx="2.8" fill="#be3045" stroke="#fff4e8" stroke-width="1.4"/><rect x="4" y="9" width="24" height="7" rx="2" fill="#ed5466" stroke="#fff4e8" stroke-width="1.4"/><path d="M16 10v17" stroke="#ffe286" stroke-width="3.5"/></svg>'});
 let data, editing=false, dirty=false, selected=null, activePoint=null, failure='';
-let token='', baseText='', publishing=false, photoBlob=null, photoUrl='', photoRevision=0;
+let token='', tokenExpires=0, tokenTimer, baseText='', publishing=false, photoBlob=null, photoUrl='', photoRevision=0;
+const tokenKey='FLAddon:repo-token:v1', tokenLifetime=24*60*60*1000;
+const isFineGrained=value=>typeof value==='string'&&/^github_pat_[A-Za-z0-9_]+$/.test(value);
+function forgetToken(){
+  clearTimeout(tokenTimer);token='';tokenExpires=0;
+  try{sessionStorage.removeItem(tokenKey);}catch{}
+}
+function expireToken(){
+  if(token&&Date.now()>=tokenExpires){forgetToken();report('Minęły 24 godziny. Wpisz token ponownie, aby zapisać na GitHubie.');}
+}
+function setToken(value,expires){
+  clearTimeout(tokenTimer);token=value;tokenExpires=expires;
+  tokenTimer=setTimeout(expireToken,Math.max(0,expires-Date.now()));
+}
+try {
+  const saved=JSON.parse(sessionStorage.getItem(tokenKey));
+  if(isFineGrained(saved?.value)&&Number.isFinite(saved.expires)&&saved.expires>Date.now()&&saved.expires<=Date.now()+tokenLifetime)setToken(saved.value,saved.expires);
+  else if(saved)forgetToken();
+}catch{forgetToken();}
+window.addEventListener('focus',expireToken);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)expireToken();});
 const images=new Map();
 function imagePath(category,id){return `assets/images/${category}/${id}.png`;}
 function samePoint(a,b){return a.id===b.id&&a.categoryId===b.categoryId;}
@@ -95,11 +116,22 @@ function photoSrc(path){
   const pending=images.get(path);
   return pending?URL.createObjectURL(pending):`./${path}`;
 }
-function report(message){failure=message;refreshStatus();}
+let successUntil=0, successTimer;
+function clearSaveConfirmation(){clearInterval(successTimer);successUntil=0;}
+function showSaveConfirmation(){
+  clearSaveConfirmation();failure='';successUntil=performance.now()+5000;
+  successTimer=setInterval(()=>{
+    if(performance.now()>=successUntil)clearSaveConfirmation();
+    refreshStatus();
+  },100);
+  refreshStatus();
+}
+function report(message){clearSaveConfirmation();failure=message;refreshStatus();}
 function refreshStatus() {
   $('publish').hidden=!(token&&dirty&&!publishing);
   $('token-open').textContent=token?'Token ✓':'Token';
-  status([failure, tileFailed?'Niektóre kafelki mapy są niedostępne.':'', publishing?'Publikowanie…':dirty?'Zmiany nieopublikowane.':''].filter(Boolean).join(' ') || (data?'':'Wczytywanie danych…'));
+  const seconds=Math.ceil((successUntil-performance.now())/1000);
+  status([failure, seconds>0?`Zapisano na GitHubie · ${seconds} s`:'', tileFailed?'Niektóre kafelki mapy są niedostępne.':'', publishing?'Publikowanie…':dirty?'Zmiany nieopublikowane.':''].filter(Boolean).join(' ') || (data?'':'Wczytywanie danych…'));
 }
 function render() {
   const buttons=$('categories'); buttons.replaceChildren();
@@ -112,47 +144,106 @@ function render() {
   const visible=data.points.filter(point=>!selected || point.categoryId===selected);
   $('summary').textContent=published?`Punkty na mapie: ${visible.length}`:'Brak kategorii. Dodaj pierwszą w trybie edycji.';
   pins.clearLayers();
+  const giftCategories=new Set(data.categories.filter(c=>c.id==='prezenty-2026'||c.name.trim().toLowerCase()==='prezenty 2026').map(c=>c.id));
   for (const point of visible) {
-    const label=`Znajdźka #${point.id}`;
-    const marker=L.marker(map.unproject([point.x,point.y],5),{icon,title:label,alt:label}).addTo(pins);
+    const label=`Znajdźka #${point.id}`,position=map.unproject([point.x,point.y],5),isGift=giftCategories.has(point.categoryId);
+    if(isGift)L.circleMarker(position,{radius:22,stroke:false,fillColor:'#2584dc',fillOpacity:.32,interactive:false}).addTo(pins);
+    const marker=L.marker(position,{icon:isGift?giftIcon:icon,title:label,alt:label}).addTo(pins);
     marker.on('click',()=>{
       if (editing) {
         if(selected!==point.categoryId)return report('Wybierz kategorię tej znajdźki po lewej.');
         openPoint(point);return;
       }
-      const box=document.createElement('div'),title=document.createElement('strong');
-      title.textContent=label;box.append(title);
+      if(marker.isPopupOpen())return;
+      const box=document.createElement('div'),header=document.createElement('div'),title=document.createElement('strong'),close=document.createElement('button');
+      header.className='find-popup-header';title.textContent=label;
+      close.type='button';close.className='photo-close';close.textContent='×';close.setAttribute('aria-label','Zamknij popup');
+      close.onclick=e=>{e.stopPropagation();marker.closePopup();};
+      header.append(title,close);box.append(header);
       if(point.image){
-        const img=document.createElement('img');img.className='point-image';img.alt=`Zdjęcie: ${label}`;img.src=photoSrc(point.image);
+        const trigger=document.createElement('button'),img=document.createElement('img');
+        trigger.type='button';trigger.className='photo-trigger';trigger.setAttribute('aria-label',`Powiększ zdjęcie: ${label}`);
+        img.className='point-image';img.alt=`Zdjęcie: ${label}`;img.src=photoSrc(point.image);
         if(img.src.startsWith('blob:'))marker.once('popupclose',()=>URL.revokeObjectURL(img.src));
-        box.append(img);
+        img.onerror=()=>{trigger.disabled=true;};
+        trigger.onclick=e=>{e.stopPropagation();openPhotoViewer(photoSrc(point.image),label);};
+        trigger.append(img);box.append(trigger);
       }
-      marker.bindPopup(box).openPopup();
+      marker.bindPopup(box,{className:'find-popup',closeButton:false,maxWidth:330}).openPopup();
     });
   }
   refreshStatus();
 }
-function change(next) { data=validate(next);dirty=true;failure='';render(); }
+const viewer=$('photo-viewer'),stage=$('viewer-stage'),fullPhoto=$('viewer-image');
+let zoom=1,photoX=0,photoY=0,drag=null,viewerSrc='';
+function layoutPhoto(){
+  const w=stage.clientWidth,h=stage.clientHeight,nw=fullPhoto.naturalWidth,nh=fullPhoto.naturalHeight;
+  if(!w||!h||!nw||!nh)return;
+  const fit=Math.min(w/nw,h/nh), iw=nw*fit,ih=nh*fit;
+  const rangeX=Math.max(0,(iw*zoom-w)/2),rangeY=Math.max(0,(ih*zoom-h)/2);
+  photoX=Math.min(rangeX,Math.max(-rangeX,photoX));photoY=Math.min(rangeY,Math.max(-rangeY,photoY));
+  fullPhoto.style.width=`${iw}px`;fullPhoto.style.height=`${ih}px`;
+  fullPhoto.style.transform=`translate(-50%, -50%) translate(${photoX}px, ${photoY}px) scale(${zoom})`;
+  stage.classList.toggle('can-pan',rangeX>0||rangeY>0);
+  $('viewer-reset').textContent=`${Math.round(zoom*100)}%`;
+}
+function zoomPhoto(next,x=0,y=0){
+  next=Math.max(1,Math.min(8,next));const ratio=next/zoom;
+  photoX=x+(photoX-x)*ratio;photoY=y+(photoY-y)*ratio;zoom=next;layoutPhoto();
+}
+function openPhotoViewer(src,label){
+  viewerSrc=src;zoom=1;photoX=photoY=0;drag=null;$('viewer-reset').textContent='100%';
+  $('viewer-heading').textContent=label;fullPhoto.alt=`Zdjęcie: ${label}`;
+  fullPhoto.src=src;viewer.showModal();layoutPhoto();
+}
+fullPhoto.onload=layoutPhoto;
+new ResizeObserver(layoutPhoto).observe(stage);
+$('viewer-close').onclick=()=>viewer.close();
+$('viewer-in').onclick=()=>zoomPhoto(zoom*1.25);
+$('viewer-out').onclick=()=>zoomPhoto(zoom/1.25);
+$('viewer-reset').onclick=()=>zoomPhoto(1);
+viewer.addEventListener('click',e=>{if(e.target===viewer){const r=viewer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)viewer.close();}});
+viewer.addEventListener('close',()=>{if(viewerSrc.startsWith('blob:'))URL.revokeObjectURL(viewerSrc);viewerSrc='';fullPhoto.removeAttribute('src');drag=null;stage.classList.remove('dragging','can-pan');});
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();const r=stage.getBoundingClientRect();
+  zoomPhoto(zoom*(e.deltaY<0?1.16:1/1.16),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
+},{passive:false});
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!stage.classList.contains('can-pan'))return;
+  e.preventDefault();stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};stage.classList.add('dragging');
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  photoX+=e.clientX-drag.x;photoY+=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;layoutPhoto();
+});
+stage.addEventListener('lostpointercapture',()=>{drag=null;stage.classList.remove('dragging');});
+function change(next) { data=validate(next);dirty=true;failure='';clearSaveConfirmation();render(); }
 async function publish(){
+  expireToken();
   if(!token||publishing||!dirty)return;
-  publishing=true;failure='';refreshStatus();
+  publishing=true;failure='';clearSaveConfirmation();refreshStatus();
   try{
     const next=jsonText();
     if(new Blob([next]).size>jsonLimit)throw Error('JSON przekracza 4 MiB.');
     await window.publishFLAddon({token,baseText,jsonText:next,images:new Map(images)});
-    baseText=next;images.clear();dirty=false;report('Zapisano na GitHubie. GitHub Pages musi jeszcze opublikować nową wersję.');
+    baseText=next;images.clear();dirty=false;showSaveConfirmation();
   }catch(error){report(error.message||'Nie udało się zapisać na GitHubie. Szkic zachowano.');}
   finally{publishing=false;refreshStatus();}
 }
 $('publish').onclick=()=>void publish();
-$('token-open').onclick=()=>{if(!publishing)$('token-dialog').showModal();};
+$('token-open').onclick=()=>{expireToken();if(!publishing)$('token-dialog').showModal();};
 $('token-close').onclick=()=>$('token-dialog').close();
 $('token-dialog').addEventListener('close',()=>{$('github-token').value='';});
-$('token-forget').onclick=()=>{token='';$('token-dialog').close();report('Zapis automatyczny wyłączony.');};
+$('token-forget').onclick=()=>{forgetToken();$('token-dialog').close();report('Zapis automatyczny wyłączony.');};
 $('token-form').onsubmit=e=>{
   e.preventDefault();const value=$('github-token').value.trim();
-  if(!/^github_pat_[A-Za-z0-9_]+$/.test(value)){report('Użyj tokena fine-grained GitHub.');$('token-dialog').close();return;}
-  token=value;$('token-dialog').close();report('Zapis automatyczny włączony dla tej karty.');
+  if(!isFineGrained(value)){report('Użyj tokena fine-grained GitHub.');$('token-dialog').close();return;}
+  const expires=Date.now()+tokenLifetime;
+  setToken(value,expires);$('token-dialog').close();
+  try{
+    sessionStorage.setItem(tokenKey,JSON.stringify({value,expires}));
+    report('Token zapamiętany w tej karcie na maksymalnie 24 godziny.');
+  }catch{report('Zapis włączony, ale przeglądarka nie pozwala zapamiętać tokena po odświeżeniu.');}
 };
 function editMode(value) {
   editing=value;map.closePopup();

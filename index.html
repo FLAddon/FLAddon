@@ -6,10 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <title>FLAddon — mapa GTA V</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="github-publish.js?v=1"></script>
-<script defer src="app.js?v=5"></script>
+<script defer src="app.js?v=7"></script>
 </head>
 <body>
 <main id="map" aria-label="Mapa satelitarna GTA V"></main>
@@ -46,10 +46,20 @@
 </form></dialog>
 <dialog id="token-dialog"><form id="token-form">
   <h2>Token GitHub</h2>
-  <p>Repozytorium: FLAddon/FLAddon · main. Token zostaje tylko w pamięci tej karty.</p>
+  <p>Repozytorium: FLAddon/FLAddon · main. Token zostaje w tej karcie do 24 godzin, także po odświeżeniu.</p>
   <label for="github-token">Fine-grained token</label><input id="github-token" type="password" autocomplete="off" spellcheck="false" required>
   <div class="row"><button class="primary" type="submit">Włącz zapis na GitHubie</button><button id="token-close" type="button">Anuluj</button></div>
   <button id="token-forget" type="button">Wyłącz zapis i zapomnij token</button>
 </form></dialog>
+<dialog id="photo-viewer" aria-labelledby="viewer-heading">
+  <header class="viewer-toolbar"><h2 id="viewer-heading">Zdjęcie znajdźki</h2><div class="viewer-actions">
+    <button id="viewer-out" type="button" aria-label="Oddal zdjęcie">−</button>
+    <button id="viewer-reset" type="button" aria-label="Wyzeruj przybliżenie">100%</button>
+    <button id="viewer-in" type="button" aria-label="Przybliż zdjęcie">+</button>
+    <button id="viewer-close" class="photo-close" type="button" aria-label="Zamknij zdjęcie">×</button>
+  </div></header>
+  <div id="viewer-stage"><img id="viewer-image" alt="" draggable="false"></div>
+  <footer>Scroll: przybliżenie · Przeciągnij: przesuwanie · Esc: zamknij</footer>
+</dialog>
 </body>
 </html>

@@ -96,6 +96,32 @@ body.editing .leaflet-container { cursor: crosshair; }
 #publish { width: 100%; margin-top: 4px; }
 #point-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
 #photo-preview, .point-image { display: block; width: 100%; max-height: 240px; object-fit: contain; margin-top: 7px; border-radius: 6px; }
-.point-image { width: min(265px, 60vw); }
+.find-popup .leaflet-popup-content-wrapper, .find-popup .leaflet-popup-tip {
+  background: rgba(17, 21, 31, .85); border-color: #b2cdff42;
+}
+.find-popup .leaflet-popup-content-wrapper { backdrop-filter: blur(10px); box-shadow: 0 12px 35px #03060ca6; }
+.find-popup .leaflet-popup-content { margin: 10px 12px 12px; }
+.find-popup-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 7px; }
+.find-popup-header strong { font-size: 13px; letter-spacing: .01em; }
+.photo-close { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; font: 20px/1 system-ui; background: #a8c5ff14; border-color: #a8c5ff40; color: #e2edff; }
+.photo-close:hover:not(:disabled) { background: #8abaff48; border-color: #a8c5ff99; }
+.photo-trigger { display: block; margin: 0 auto; padding: 0; overflow: hidden; cursor: zoom-in; border: 1px solid #a8c5ff54; background: #0a101c; }
+.photo-trigger .point-image { width: min(300px, 62vw); max-height: 225px; margin: 0; border-radius: 0; }
+.gift-pin svg { filter: drop-shadow(0 2px 3px #070c17c9); }
+#photo-viewer { width: 75vw; height: 75dvh; max-width: none; max-height: none; padding: 0; overflow: hidden; }
+#photo-viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+#photo-viewer::backdrop { background: #060912be; }
+.viewer-toolbar { padding: 8px 12px; }
+.viewer-toolbar h2 { margin: 0; font-size: 14px; }
+.viewer-actions { display: flex; align-items: center; gap: 5px; }
+.viewer-actions button { min-width: 30px; min-height: 30px; padding: 3px 6px; }
+#viewer-reset { min-width: 52px; font-variant-numeric: tabular-nums; }
+#viewer-stage { position: relative; overflow: hidden; background: #090d14; touch-action: none; }
+#viewer-stage.can-pan { cursor: grab; }
+#viewer-stage.dragging { cursor: grabbing; }
+#viewer-image { position: absolute; left: 50%; top: 50%; max-width: none; max-height: none; pointer-events: none; user-select: none; }
+#photo-viewer footer { color: var(--muted); font-size: 11px; text-align: center; padding: 7px; }
+@media (max-width: 600px) { #photo-viewer { width: 92vw; } }
+
 .warning { color: #ffd581; }
 [hidden] { display: none !important; }
