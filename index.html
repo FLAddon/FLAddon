@@ -6,19 +6,38 @@
 <meta name="referrer" content="no-referrer">
 <title>FLAddon — mapa GTA V</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script defer src="github-publish.js?v=1"></script>
-<script defer src="app.js?v=10"></script>
+<script defer src="gta-overlay.js?v=1"></script>
+<script defer src="app.js?v=12"></script>
 </head>
 <body>
 <main id="map" aria-label="Mapa GTA V"></main>
 <div id="aim-crosshair" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
 <div id="aim-controls" role="group" aria-label="Tryb celowania" hidden>
-  <span>Przesuń mapę · Scroll: zoom</span>
+  <span>Dokładny zoom</span>
+  <button id="aim-zoom-out" type="button" aria-label="Oddal o mały krok">−</button>
+  <button id="aim-zoom-in" type="button" aria-label="Przybliż o mały krok">+</button>
+  <button id="gta-align-open" type="button" aria-controls="gta-align">Nakładka GTA</button>
   <button id="aim-confirm" class="primary" type="button">Zatwierdź <kbd>Enter</kbd></button>
   <button id="aim-cancel" type="button">Anuluj <kbd>Esc</kbd></button>
 </div>
+<aside id="gta-align" aria-label="Dopasowanie zrzutu GTA" hidden>
+  <header><strong>Dopasuj zrzut GTA</strong><button id="gta-align-close" class="photo-close" type="button" aria-label="Ukryj nakładkę">×</button></header>
+  <label for="gta-file">Zrzut mapy GTA V (tylko w tej karcie)</label>
+  <input id="gta-file" type="file" accept="image/png,image/jpeg,image/webp">
+  <div id="gta-preview" hidden><img id="gta-preview-image" alt="Zrzut GTA do kalibracji"><div id="gta-preview-dots" aria-hidden="true"></div></div>
+  <p id="gta-align-status" role="status">Wybierz pełny zrzut mapy GTA V.</p>
+  <p id="gta-guide" hidden>Użyj trzech różnych miejsc: np. silosu, pętli drogi i odległego zakrętu. Domyślnym celem jest środek zrzutu (+).</p>
+  <div id="gta-align-options" hidden>
+    <label id="gta-opacity-row" for="gta-opacity" hidden>Widoczność nakładki <input id="gta-opacity" type="range" min="0" max="100" value="45"></label>
+    <button id="gta-use-target" class="primary" type="button" hidden>Wyceluj w miejsce ze screena</button>
+    <button id="gta-pick-target" type="button">Zaznacz cel na screenie</button>
+    <button id="gta-align-reset" type="button">Kalibruj od nowa</button>
+    <button id="gta-align-clear" type="button">Usuń zrzut</button>
+  </div>
+</aside>
 <aside id="panel" aria-label="Panel mapy">
   <header><strong>FLAddon</strong><button id="collapse" type="button" aria-controls="body" aria-expanded="true" aria-label="Zwiń panel">−</button></header>
   <div id="body">

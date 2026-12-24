@@ -284,14 +284,21 @@ function pointAt(latlng){
   const p=map.project(latlng,5);
   return {x:Math.min(size-1,Math.max(0,Math.round(p.x))),y:Math.min(size-1,Math.max(0,Math.round(p.y)))};
 }
-const defaultWheelZoom=map.options.scrollWheelZoom;
+const gtaOverlay=window.createGtaOverlay({map,bounds,notify:report});
+const aimZoomStep=1/64;
+const defaultZoomOptions={scrollWheelZoom:map.options.scrollWheelZoom,zoomSnap:map.options.zoomSnap,wheelPxPerZoomLevel:map.options.wheelPxPerZoomLevel};
+function trimAimZoom(direction){
+  if(!aiming)return;
+  map.setZoom(map.getZoom()+direction*aimZoomStep,{animate:false});
+  map.getContainer().focus({preventScroll:true});
+}
 function setAiming(value){
-  aiming=value;
+  aiming=value;gtaOverlay.setActive(value);
   document.body.classList.toggle('aiming',value);
   $('aim-crosshair').hidden=$('aim-controls').hidden=!value;
   $('aim').setAttribute('aria-pressed',String(value));
   $('aim').textContent=value?'Anuluj celowanie':'Wyceluj';
-  map.options.scrollWheelZoom=value?'center':defaultWheelZoom;
+  Object.assign(map.options,value?{scrollWheelZoom:'center',zoomSnap:aimZoomStep,wheelPxPerZoomLevel:240}:defaultZoomOptions);
   if(value){map.closePopup();map.getContainer().focus({preventScroll:true});}
 }
 function confirmAim(){
@@ -299,6 +306,7 @@ function confirmAim(){
   if(!selected)return report('Najpierw wybierz kategorię po lewej.');
   map.stop();
   const target=map.getCenter();
+  if(gtaOverlay.confirm(target))return;
   if(!bounds.contains(target))return report('Przesuń środek celownika na obszar mapy.');
   const point=pointAt(target);
   setAiming(false);openPoint(point);
@@ -309,6 +317,8 @@ $('aim').onclick=()=>{
   if(!selected)return report('Najpierw wybierz kategorię po lewej.');
   setAiming(true);
 };
+$('aim-zoom-out').onclick=()=>trimAimZoom(-1);
+$('aim-zoom-in').onclick=()=>trimAimZoom(1);
 $('aim-confirm').onclick=confirmAim;
 $('aim-cancel').onclick=()=>{setAiming(false);$('aim').focus();};
 document.addEventListener('keydown',event=>{
