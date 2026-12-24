@@ -19,9 +19,18 @@ function validate(raw) {
   return {version:1,categories:cleanCategories,points:cleanPoints};
 }
 if (typeof L==='undefined') { status('Nie udało się wczytać biblioteki mapy. Odśwież stronę.'); return; }
-const map=L.map('map',{minZoom:-1,maxZoom:6,worldCopyJump:false});
+const map=L.map('map',{minZoom:-1,maxZoom:6,zoomSnap:.25,zoomDelta:.5,maxBoundsViscosity:1,worldCopyJump:false});
 const bounds=L.latLngBounds(map.unproject([0,size],5),map.unproject([size,0],5));
-map.setMaxBounds(bounds.pad(.12)).fitBounds(bounds);
+const padding=L.point(28,28);
+function fitZoomLimit() {
+  // Calculate from available pixels rather than getBoundsZoom, which clamps to the current minimum.
+  const available=map.getSize().subtract(padding.multiplyBy(2));
+  const scale=Math.max(1,Math.min(available.x,available.y))/256;
+  return Math.max(-1,Math.min(6,Math.floor(4*Math.log2(scale))/4));
+}
+map.setMinZoom(fitZoomLimit()).setMaxBounds(bounds.pad(.12));
+map.fitBounds(bounds,{padding});
+map.on('resize',()=>map.setMinZoom(fitZoomLimit()));
 map.attributionControl.setPrefix(false);
 let tileFailed=false;
 L.tileLayer('https://raw.githubusercontent.com/VIRUXE/gtav-map-tiles/master/satelite/{z}/{x}-{y}.webp',{
