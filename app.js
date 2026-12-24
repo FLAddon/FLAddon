@@ -76,7 +76,7 @@ viewControl.addTo(map);
 const pins=L.layerGroup().addTo(map);
 const icon=L.divIcon({className:'pin',iconSize:[29,37],iconAnchor:[14,36],popupAnchor:[0,-30],html:'<svg viewBox="0 0 30 38" width="29" height="37" aria-hidden="true"><path d="M15 37C11 31 1 20 1 15a14 14 0 1 1 28 0c0 5-10 16-14 22z" fill="#00b894" stroke="#fff" stroke-width="1.5"/><circle cx="15" cy="14" r="5" fill="#11383a" stroke="#fff"/></svg>'});
 const giftIcon=L.divIcon({className:'pin gift-pin',iconSize:[31,31],iconAnchor:[15.5,15.5],popupAnchor:[0,-16],html:'<svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="M16 10C3 10 8 0 13 4c2 1 3 5 3 6Zm0 0c13 0 8-10 3-6-2 1-3 5-3 6Z" fill="none" stroke="#ffdc78" stroke-width="2.3" stroke-linejoin="round"/><rect x="6" y="13" width="20" height="15" rx="2.8" fill="#be3045" stroke="#fff4e8" stroke-width="1.4"/><rect x="4" y="9" width="24" height="7" rx="2" fill="#ed5466" stroke="#fff4e8" stroke-width="1.4"/><path d="M16 10v17" stroke="#ffe286" stroke-width="3.5"/></svg>'});
-let data, editing=false, dirty=false, selected=null, activePoint=null, failure='';
+let data, editing=false, aiming=false, dirty=false, selected=null, activePoint=null, failure='';
 let token='', tokenExpires=0, tokenTimer, baseText='', publishing=false, photoBlob=null, photoUrl='', photoRevision=0;
 const tokenKey='FLAddon:repo-token:v1', tokenLifetime=24*60*60*1000;
 const isFineGrained=value=>typeof value==='string'&&/^github_pat_[A-Za-z0-9_]+$/.test(value);
@@ -160,6 +160,7 @@ function render() {
     if(isGift)giftZone(point).addTo(pins);
     const marker=L.marker(position,{icon:isGift?giftIcon:icon,title:label,alt:label}).addTo(pins);
     marker.on('click',()=>{
+      if (aiming)return;
       if (editing) {
         if(selected!==point.categoryId)return report('Wybierz kategorię tej znajdźki po lewej.');
         openPoint(point);return;
@@ -257,6 +258,7 @@ $('token-form').onsubmit=e=>{
 };
 function editMode(value) {
   editing=value;map.closePopup();
+  if(!editing&&aiming)setAiming(false);
   document.body.classList.toggle('editing',editing);$('tools').hidden=!editing;
   $('edit').textContent=editing?'Wyłącz tryb edycji':'Włącz tryb edycji';
   render();
@@ -278,10 +280,46 @@ function openPoint(point) {
   setPhotoPreview(photoSrc(point.image));
   $('point-dialog').showModal();
 }
+function pointAt(latlng){
+  const p=map.project(latlng,5);
+  return {x:Math.min(size-1,Math.max(0,Math.round(p.x))),y:Math.min(size-1,Math.max(0,Math.round(p.y)))};
+}
+const defaultWheelZoom=map.options.scrollWheelZoom;
+function setAiming(value){
+  aiming=value;
+  document.body.classList.toggle('aiming',value);
+  $('aim-crosshair').hidden=$('aim-controls').hidden=!value;
+  $('aim').setAttribute('aria-pressed',String(value));
+  $('aim').textContent=value?'Anuluj celowanie':'Wyceluj';
+  map.options.scrollWheelZoom=value?'center':defaultWheelZoom;
+  if(value){map.closePopup();map.getContainer().focus({preventScroll:true});}
+}
+function confirmAim(){
+  if(!aiming||!editing||publishing)return;
+  if(!selected)return report('Najpierw wybierz kategorię po lewej.');
+  map.stop();
+  const target=map.getCenter();
+  if(!bounds.contains(target))return report('Przesuń środek celownika na obszar mapy.');
+  const point=pointAt(target);
+  setAiming(false);openPoint(point);
+}
+$('aim').onclick=()=>{
+  if(aiming){setAiming(false);return;}
+  if(!editing||publishing)return;
+  if(!selected)return report('Najpierw wybierz kategorię po lewej.');
+  setAiming(true);
+};
+$('aim-confirm').onclick=confirmAim;
+$('aim-cancel').onclick=()=>{setAiming(false);$('aim').focus();};
+document.addEventListener('keydown',event=>{
+  if(!aiming||event.repeat||event.isComposing||document.querySelector('dialog[open]'))return;
+  if(event.key==='Escape'){event.preventDefault();$('aim-cancel').click();return;}
+  if(event.key!=='Enter'||event.target.closest?.('input, textarea, select, [contenteditable], a, button'))return;
+  event.preventDefault();confirmAim();
+},true);
 map.on('click',event=>{
-  if (!editing || !bounds.contains(event.latlng)) return;
-  const p=map.project(event.latlng,5);
-  openPoint({x:Math.min(size-1,Math.max(0,Math.round(p.x))),y:Math.min(size-1,Math.max(0,Math.round(p.y)))});
+  if (!editing || aiming || !bounds.contains(event.latlng)) return;
+  openPoint(pointAt(event.latlng));
 });
 $('collapse').onclick=()=>{const closed=$('body').hidden=!$('body').hidden;$('collapse').textContent=closed?'+':'−';$('collapse').setAttribute('aria-expanded',String(!closed));$('collapse').setAttribute('aria-label',closed?'Rozwiń panel':'Zwiń panel');};
 $('edit').onclick=()=>editMode(!editing);

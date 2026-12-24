@@ -124,4 +124,28 @@ body.editing .leaflet-container { cursor: crosshair; }
 @media (max-width: 600px) { #photo-viewer { width: 92vw; } }
 
 .warning { color: #ffd581; }
+#aim { width: 100%; margin-top: 8px; color: #a7ceff; border-color: #5479a5; }
+#aim[aria-pressed=true] { background: #213d5d; }
+#aim-crosshair {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 700; width: min(28vw, 260px); aspect-ratio: 1; pointer-events: none;
+  filter: drop-shadow(0 0 2px #111a27) drop-shadow(0 1px 1px #101622);
+}
+#aim-crosshair i { position: absolute; display: block; }
+#aim-crosshair i:nth-child(1), #aim-crosshair i:nth-child(2) { height: 2px; top: calc(50% - 1px); }
+#aim-crosshair i:nth-child(1) { left: 0; right: calc(50% + 7px); background: linear-gradient(to right, transparent, white 72%); }
+#aim-crosshair i:nth-child(2) { right: 0; left: calc(50% + 7px); background: linear-gradient(to left, transparent, white 72%); }
+#aim-crosshair i:nth-child(3), #aim-crosshair i:nth-child(4) { width: 2px; left: calc(50% - 1px); }
+#aim-crosshair i:nth-child(3) { top: 0; bottom: calc(50% + 7px); background: linear-gradient(to bottom, transparent, white 72%); }
+#aim-crosshair i:nth-child(4) { bottom: 0; top: calc(50% + 7px); background: linear-gradient(to top, transparent, white 72%); }
+#aim-controls {
+  position: fixed; z-index: 810; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100vw - 70px); display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+  gap: 6px; padding: 7px; border: 1px solid #a8c5ff54; border-radius: 9px; background: #11151fe6; font-size: 12px;
+}
+#aim-controls span { margin: 0 4px; }
+#aim-controls kbd { margin-left: 2px; opacity: .75; }
+body.aiming #map { cursor: grab; }
+body.aiming .leaflet-dragging #map, body.aiming #map.leaflet-dragging, body.aiming.leaflet-dragging #map { cursor: grabbing; }
+body.aiming #map .leaflet-marker-icon { pointer-events: none; }
 [hidden] { display: none !important; }
