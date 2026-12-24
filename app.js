@@ -45,10 +45,34 @@ map.fitBounds(bounds,{padding});
 map.on('resize',()=>map.setMinZoom(fitZoomLimit()));
 map.attributionControl.setPrefix(false);
 let tileFailed=false;
-L.tileLayer('https://raw.githubusercontent.com/VIRUXE/gtav-map-tiles/master/satelite/{z}/{x}-{y}.webp',{
+const tileRoot='https://raw.githubusercontent.com/VIRUXE/gtav-map-tiles/master';
+const baseTiles=L.tileLayer(`${tileRoot}/satelite/{z}/{x}-{y}.webp`,{
   bounds,minZoom:-1,minNativeZoom:0,maxNativeZoom:5,maxZoom:9,noWrap:true,
   attribution:'GTA V © Rockstar Games · <a href="https://github.com/VIRUXE/gtav-map-tiles">VIRUXE</a>'
 }).on('tileerror',()=>{ tileFailed=true; refreshStatus(); }).addTo(map);
+const viewControl=L.control({position:'bottomright'});
+viewControl.onAdd=()=>{
+  const group=L.DomUtil.create('div','map-views');
+  group.setAttribute('role','group');group.setAttribute('aria-label','Podkład mapy');
+  L.DomEvent.disableClickPropagation(group);L.DomEvent.disableScrollPropagation(group);
+  const setView=key=>{
+    for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.view===key));
+    map.getContainer().classList.toggle('atlas-view',key==='atlas');
+    tileFailed=false;
+    // Re-add the layer so Leaflet rounds the tile level on fractional map zooms.
+    baseTiles.remove().setUrl(`${tileRoot}/${key}/{z}/{x}-{y}.webp`,true).addTo(map);
+    refreshStatus();
+  };
+  for(const [key,label] of [['atlas','Oryginalna'],['satelite','Satelita HD']]){
+    if(group.childNodes.length)group.append(' / ');
+    const button=L.DomUtil.create('button','',group);
+    button.type='button';button.dataset.view=key;button.textContent=label;
+    button.setAttribute('aria-pressed',String(key==='satelite'));
+    button.onclick=()=>{if(button.getAttribute('aria-pressed')!=='true')setView(key);};
+  }
+  return group;
+};
+viewControl.addTo(map);
 const pins=L.layerGroup().addTo(map);
 const icon=L.divIcon({className:'pin',iconSize:[29,37],iconAnchor:[14,36],popupAnchor:[0,-30],html:'<svg viewBox="0 0 30 38" width="29" height="37" aria-hidden="true"><path d="M15 37C11 31 1 20 1 15a14 14 0 1 1 28 0c0 5-10 16-14 22z" fill="#00b894" stroke="#fff" stroke-width="1.5"/><circle cx="15" cy="14" r="5" fill="#11383a" stroke="#fff"/></svg>'});
 let data, editing=false, dirty=false, selected=null, activePoint=null, failure='';
@@ -75,7 +99,7 @@ function report(message){failure=message;refreshStatus();}
 function refreshStatus() {
   $('publish').hidden=!(token&&dirty&&!publishing);
   $('token-open').textContent=token?'Token ✓':'Token';
-  status([failure, tileFailed?'Niektóre kafelki satelitarne są niedostępne.':'', publishing?'Publikowanie…':dirty?'Zmiany nieopublikowane.':''].filter(Boolean).join(' ') || (data?'':'Wczytywanie danych…'));
+  status([failure, tileFailed?'Niektóre kafelki mapy są niedostępne.':'', publishing?'Publikowanie…':dirty?'Zmiany nieopublikowane.':''].filter(Boolean).join(' ') || (data?'':'Wczytywanie danych…'));
 }
 function render() {
   const buttons=$('categories'); buttons.replaceChildren();

@@ -14,6 +14,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 #map { position: fixed; inset: 0; background: #143c6a; }
+#map.atlas-view { background: #0fa8d2; }
 #panel, dialog {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -80,6 +81,16 @@ dialog h2 { font-size: 17px; color: var(--text); text-transform: none; letter-sp
 .leaflet-container .leaflet-bar a.leaflet-disabled { background: #1d1e23; color: #8b8c96; }
 .leaflet-container .leaflet-control-attribution { background: #141518ed; color: var(--text); }
 .leaflet-control-attribution a { color: #9ac8ff; }
+.leaflet-right .map-views.leaflet-control {
+  margin: 0; padding: 0 5px; background: #141518ed; color: #aeb0bb;
+  border-radius: 5px 0 0 0; font: inherit; line-height: 1.5;
+}
+.map-views button {
+  background: transparent; color: #9ac8ff; padding: 1px 2px; border: 0;
+  border-radius: 0; font: inherit; text-underline-offset: 2px;
+}
+.map-views button[aria-pressed=true], .map-views button:hover { text-decoration: underline; }
+.map-views button:hover:not(:disabled) { background: transparent; color: #c4e0ff; }
 body.editing .leaflet-container { cursor: crosshair; }
 .token-link { padding: 4px 6px; color: #9ac8ff; border-color: transparent; background: transparent; font-size: 12px; }
 #publish { width: 100%; margin-top: 4px; }
