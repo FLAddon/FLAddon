@@ -284,7 +284,7 @@ function pointAt(latlng){
   const p=map.project(latlng,5);
   return {x:Math.min(size-1,Math.max(0,Math.round(p.x))),y:Math.min(size-1,Math.max(0,Math.round(p.y)))};
 }
-const gtaOverlay=window.createGtaOverlay({map,bounds,notify:report});
+const gtaOverlay=window.createGtaOverlay({map});
 const aimZoomStep=1/64;
 const defaultZoomOptions={scrollWheelZoom:map.options.scrollWheelZoom,zoomSnap:map.options.zoomSnap,wheelPxPerZoomLevel:map.options.wheelPxPerZoomLevel};
 function trimAimZoom(direction){
@@ -306,7 +306,6 @@ function confirmAim(){
   if(!selected)return report('Najpierw wybierz kategorię po lewej.');
   map.stop();
   const target=map.getCenter();
-  if(gtaOverlay.confirm(target))return;
   if(!bounds.contains(target))return report('Przesuń środek celownika na obszar mapy.');
   const point=pointAt(target);
   setAiming(false);openPoint(point);
@@ -324,7 +323,7 @@ $('aim-cancel').onclick=()=>{setAiming(false);$('aim').focus();};
 document.addEventListener('keydown',event=>{
   if(!aiming||event.repeat||event.isComposing||document.querySelector('dialog[open]'))return;
   if(event.key==='Escape'){event.preventDefault();$('aim-cancel').click();return;}
-  if(event.key!=='Enter'||event.target.closest?.('input, textarea, select, [contenteditable], a, button'))return;
+  if(event.key!=='Enter'||event.target.closest?.('input:not([type="range"]), textarea, select, [contenteditable], a, button'))return;
   event.preventDefault();confirmAim();
 },true);
 map.on('click',event=>{
