@@ -20,6 +20,55 @@
       "x": 5105,
       "y": 6191,
       "image": "assets/images/prezenty-2026/2.png"
+    },
+    {
+      "id": 3,
+      "categoryId": "prezenty-2026",
+      "x": 5129,
+      "y": 5886,
+      "image": "assets/images/prezenty-2026/3.png"
+    },
+    {
+      "id": 4,
+      "categoryId": "prezenty-2026",
+      "x": 4887,
+      "y": 6078,
+      "image": "assets/images/prezenty-2026/4.png"
+    },
+    {
+      "id": 5,
+      "categoryId": "prezenty-2026",
+      "x": 5961,
+      "y": 1710,
+      "image": "assets/images/prezenty-2026/5.png"
+    },
+    {
+      "id": 6,
+      "categoryId": "prezenty-2026",
+      "x": 5594,
+      "y": 2048,
+      "image": "assets/images/prezenty-2026/6.png"
+    },
+    {
+      "id": 7,
+      "categoryId": "prezenty-2026",
+      "x": 3337,
+      "y": 2878,
+      "image": "assets/images/prezenty-2026/7.png"
+    },
+    {
+      "id": 8,
+      "categoryId": "prezenty-2026",
+      "x": 3718,
+      "y": 3147,
+      "image": "assets/images/prezenty-2026/8.png"
+    },
+    {
+      "id": 9,
+      "categoryId": "prezenty-2026",
+      "x": 3687,
+      "y": 4344,
+      "image": "assets/images/prezenty-2026/9.png"
     }
   ]
 }
