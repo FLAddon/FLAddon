@@ -216,6 +216,13 @@
       "x": 5765,
       "y": 4002,
       "image": "assets/images/prezenty-2026/30.png"
+    },
+    {
+      "id": 31,
+      "categoryId": "prezenty-2026",
+      "x": 5827,
+      "y": 2684,
+      "image": "assets/images/prezenty-2026/31.png"
     }
   ]
 }
